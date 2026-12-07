@@ -1,0 +1,8 @@
+{
+  "appId": "com.mergifystudios.shiftpaycheck",
+  "appName": "ShiftPay Check",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

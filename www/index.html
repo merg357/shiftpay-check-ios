@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ShiftPay Check</title>
+<style>
+/* Mergify Design Standard v1 tokens (kit/web/tokens.css) — inlined per the
+   single-asset WebView pattern. Dark-first. Seed: paycheck emerald.
+   No hard-coded colors below: everything references these variables. */
+:root {
+  --bg:            #0a0f0c;
+  --surface:       #10160f;
+  --surface-1:     #141d16;
+  --surface-2:     #1a261d;
+  --surface-3:     #223327;
+  --on-surface:    #e8f2e9;
+  --on-variant:    #a3bda6;
+  --outline:       #2c4230;
+  --primary:       #4ade80;
+  --primary-ink:   #052e12;
+  --primary-dim:   rgba(74, 222, 128, .13);
+  --accent-grad:   linear-gradient(135deg, #16a34a, #4ade80 55%, #a3e635);
+  --success:       #4ade80;
+  --warning:       #fbbf24;
+  --danger:        #f87171;
+  --danger-dim:    rgba(248, 113, 113, .13);
+  --scrim:         rgba(3, 8, 4, .62);
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+  --page-pad: var(--sp-4);
+  --tap-min: 44px;
+  --r-xs: 4px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+  --r-xl: 20px; --r-2xl: 28px; --r-full: 999px;
+  --el-1: 0 1px 2px rgba(0,0,0,.35), 0 1px 6px rgba(0,0,0,.22);
+  --el-2: 0 4px 10px rgba(0,0,0,.38), 0 2px 4px rgba(0,0,0,.25);
+  --el-3: 0 10px 28px rgba(0,0,0,.5),  0 4px 8px rgba(0,0,0,.3);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+  --fs-display: 28px; --lh-display: 34px;
+  --fs-title:   20px; --lh-title:   26px;
+  --fs-heading: 16px; --lh-heading: 22px;
+  --fs-body:    15px; --lh-body:    21px;
+  --fs-label:   13px; --lh-label:   18px;
+  --fs-caption: 12px; --lh-caption: 16px;
+  --dur-1: 90ms; --dur-2: 160ms; --dur-3: 240ms; --dur-4: 320ms; --dur-5: 480ms;
+  --ease-standard:        cubic-bezier(0.2, 0, 0, 1);
+  --ease-emph-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-emph-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring:          cubic-bezier(0.34, 1.35, 0.44, 1);
+  --nav-h: 64px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--on-surface);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+#app { display: flex; flex-direction: column; height: 100%; }
+
+/* ---- Header ---- */
+header {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3) var(--page-pad);
+  background: var(--surface);
+  border-bottom: 1px solid var(--outline);
+  flex: 0 0 auto;
+}
+header .mark { width: 34px; height: 34px; flex: 0 0 auto; }
+header h1 { font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 700; letter-spacing: .2px; }
+header .sub { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--on-variant); }
+
+/* ---- Views ---- */
+main { flex: 1 1 auto; position: relative; overflow: hidden; }
+.view {
+  position: absolute; inset: 0;
+  overflow-y: auto;
+  padding: var(--sp-4) var(--page-pad) var(--sp-8);
+  opacity: 0; transform: translateX(12px);
+  pointer-events: none;
+  transition: opacity var(--dur-3) var(--ease-standard), transform var(--dur-3) var(--ease-emph-decelerate);
+}
+.view.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+.view h2 { font-size: var(--fs-heading); line-height: var(--lh-heading); margin: var(--sp-5) 0 var(--sp-2); }
+.view h2:first-child { margin-top: 0; }
+.view p.lede { color: var(--on-variant); font-size: var(--fs-label); line-height: var(--lh-label); margin-bottom: var(--sp-3); }
+
+/* ---- Cards / forms ---- */
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--outline);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-3);
+  box-shadow: var(--el-1);
+}
+.card h3 { font-size: var(--fs-heading); line-height: var(--lh-heading); margin-bottom: var(--sp-2); overflow: hidden; }
+label.f {
+  display: block;
+  font-size: var(--fs-label); line-height: var(--lh-label);
+  color: var(--on-variant);
+  margin: var(--sp-3) 0 var(--sp-1);
+}
+label.f:first-child { margin-top: 0; }
+input[type="number"], input[type="text"], input[type="date"], input[type="time"], select {
+  width: 100%;
+  min-height: var(--tap-min);
+  background: var(--surface-2);
+  color: var(--on-surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-body);
+  font-family: var(--font);
+  color-scheme: dark;
+}
+input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: var(--primary); }
+.row { display: flex; gap: var(--sp-2); }
+.row > * { flex: 1 1 0; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+.chip {
+  min-height: 36px; padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-full);
+  border: 1px solid var(--outline);
+  background: var(--surface-2); color: var(--on-surface);
+  font-size: var(--fs-label);
+  cursor: pointer;
+  transition: transform var(--dur-1) var(--ease-standard), background var(--dur-2) var(--ease-standard);
+}
+.chip:active { transform: scale(.96); }
+.chip.on { background: var(--primary-dim); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+button.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--outline);
+  background: var(--surface-2); color: var(--on-surface);
+  font-size: var(--fs-body); font-weight: 600; font-family: var(--font);
+  cursor: pointer;
+  transition: transform var(--dur-1) var(--ease-standard), opacity var(--dur-2) var(--ease-standard);
+}
+button.btn:active { transform: scale(.97); }
+button.btn.primary { background: var(--accent-grad); color: var(--primary-ink); border: none; }
+button.btn.block { width: 100%; }
+button.btn.danger { background: var(--danger-dim); color: var(--danger); border-color: var(--danger); }
+button.btn.small { min-height: 36px; font-size: var(--fs-label); padding: var(--sp-1) var(--sp-3); }
+button.btn:disabled { opacity: .45; }
+
+/* ---- Results ---- */
+.result {
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  margin-top: var(--sp-3);
+}
+.result .big {
+  font-size: var(--fs-display); line-height: var(--lh-display);
+  font-weight: 800; color: var(--primary);
+}
+.result .unit { font-size: var(--fs-heading); color: var(--on-variant); font-weight: 600; }
+.math {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--fs-label); line-height: 1.55;
+  color: var(--on-surface);
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-2);
+  overflow-x: visible; white-space: normal; overflow-wrap: break-word;
+}
+.math .dim { color: var(--on-variant); }
+table.breakdown { width: 100%; border-collapse: collapse; margin-top: var(--sp-2); }
+table.breakdown td { padding: var(--sp-1) 0; font-size: var(--fs-label); line-height: var(--lh-label); vertical-align: top; }
+table.breakdown td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
+table.breakdown tr.total td { border-top: 1px solid var(--outline); font-size: var(--fs-body); padding-top: var(--sp-2); }
+table.ref { width: 100%; border-collapse: collapse; }
+table.ref th, table.ref td { text-align: left; padding: var(--sp-2) var(--sp-2); font-size: var(--fs-label); border-bottom: 1px solid var(--outline); }
+table.ref td:last-child, table.ref th:last-child { text-align: right; }
+.note { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--on-variant); margin-top: var(--sp-2); }
+.warn {
+  border: 1px solid var(--warning); color: var(--warning);
+  border-radius: var(--r-md); padding: var(--sp-3);
+  font-size: var(--fs-label); line-height: var(--lh-label);
+  margin-top: var(--sp-3);
+}
+.good { color: var(--success); font-weight: 700; }
+.bad { color: var(--danger); font-weight: 700; }
+.flag-ok { border: 1px solid var(--success); border-radius: var(--r-md); padding: var(--sp-3); font-size: var(--fs-label); line-height: var(--lh-label); margin-top: var(--sp-2); }
+.flag-diff { border: 1px solid var(--warning); border-radius: var(--r-md); padding: var(--sp-3); font-size: var(--fs-label); line-height: var(--lh-label); margin-top: var(--sp-2); }
+
+/* ---- Tabs inside a view ---- */
+.segtabs { display: flex; background: var(--surface-2); border-radius: var(--r-md); padding: var(--sp-1); margin-bottom: var(--sp-4); }
+.segtabs button {
+  flex: 1; min-height: 40px; border: none; background: transparent; color: var(--on-variant);
+  font-size: var(--fs-label); font-weight: 600; font-family: var(--font);
+  border-radius: var(--r-sm); cursor: pointer;
+  transition: background var(--dur-2) var(--ease-standard), color var(--dur-2) var(--ease-standard);
+}
+.segtabs button.on { background: var(--surface-3); color: var(--on-surface); }
+.segpage { display: none; }
+.segpage.on { display: block; }
+
+/* ---- Lists ---- */
+.item {
+  display: flex; align-items: center; gap: var(--sp-3);
+  background: var(--surface-1); border: 1px solid var(--outline);
+  border-radius: var(--r-md); padding: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+.item .grow { flex: 1 1 auto; min-width: 0; }
+.item .t { font-weight: 700; font-size: var(--fs-body); }
+.item .d { font-size: var(--fs-caption); color: var(--on-variant); line-height: var(--lh-caption); }
+.item .amt { font-weight: 800; color: var(--primary); white-space: nowrap; }
+.empty {
+  border: 1px dashed var(--outline); border-radius: var(--r-md);
+  padding: var(--sp-4); color: var(--on-variant);
+  font-size: var(--fs-label); text-align: center;
+}
+.statgrid { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.stat {
+  flex: 1; background: var(--surface-1); border: 1px solid var(--outline);
+  border-radius: var(--r-md); padding: var(--sp-3); text-align: center;
+}
+.stat .n { font-size: var(--fs-title); font-weight: 800; color: var(--primary); }
+.stat .l { font-size: var(--fs-caption); color: var(--on-variant); }
+.dayhead { font-size: var(--fs-label); font-weight: 700; color: var(--on-variant); margin: var(--sp-4) 0 var(--sp-2); }
+.dayhead:first-child { margin-top: 0; }
+
+/* ---- Bottom nav ---- */
+nav {
+  flex: 0 0 auto; height: var(--nav-h);
+  display: flex;
+  background: var(--surface);
+  border-top: 1px solid var(--outline);
+}
+nav button {
+  flex: 1; background: transparent; border: none; cursor: pointer;
+  color: var(--on-variant); font-family: var(--font);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 11px; font-weight: 600;
+  transition: color var(--dur-2) var(--ease-standard);
+}
+nav button svg { width: 24px; height: 24px; }
+nav button.on { color: var(--primary); }
+nav button:active { transform: scale(.96); transition: transform var(--dur-1) var(--ease-standard); }
+
+/* ---- Sheet ---- */
+.sheet-wrap {
+  position: fixed; inset: 0; background: var(--scrim);
+  display: none; align-items: flex-end; justify-content: center; z-index: 50;
+}
+.sheet-wrap.open { display: flex; }
+.sheet {
+  background: var(--surface); width: 100%; max-height: 88%;
+  overflow-y: auto;
+  border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+  padding: var(--sp-5) var(--page-pad) var(--sp-8);
+  animation: sheetup var(--dur-4) var(--ease-emph-decelerate);
+}
+@keyframes sheetup { from { transform: translateY(24px); opacity: .4; } to { transform: translateY(0); opacity: 1; } }
+.sheet h3 { font-size: var(--fs-title); line-height: var(--lh-title); margin-bottom: var(--sp-3); }
+
+.disclaimer {
+  border-top: 1px solid var(--outline);
+  margin-top: var(--sp-5); padding-top: var(--sp-3);
+  font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--on-variant);
+}
+.switch { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.switch .lbl { font-size: var(--fs-body); }
+.switch .hint { font-size: var(--fs-caption); color: var(--on-variant); }
+.pager { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.pager .lbl { flex: 1; text-align: center; font-weight: 700; font-size: var(--fs-label); line-height: var(--lh-label); }
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--sp-4));
+  transform: translateX(-50%) translateY(8px);
+  background: var(--surface-3); color: var(--on-surface);
+  border: 1px solid var(--outline); border-radius: var(--r-full);
+  padding: var(--sp-2) var(--sp-4); font-size: var(--fs-label); font-weight: 600;
+  opacity: 0; pointer-events: none; z-index: 60;
+  transition: opacity var(--dur-2) var(--ease-standard), transform var(--dur-2) var(--ease-standard);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .view { transition: none; }
+  .sheet { animation: none; }
+  .chip, button.btn, nav button, .toast { transition: none; }
+}
+html[data-motion="reduced"] .view { transition: none; }
+html[data-motion="reduced"] .sheet { animation: none; }
+html[data-motion="reduced"] .chip, html[data-motion="reduced"] button.btn, html[data-motion="reduced"] nav button, html[data-motion="reduced"] .toast { transition: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="10" y="6" width="28" height="36" rx="4" fill="none" stroke="#4ade80" stroke-width="3"/>
+      <path d="M16 15 h16 M16 22 h16 M16 29 h9" stroke="#a3bda6" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="32" cy="34" r="8" fill="#16a34a"/>
+      <path d="M28.2 34 l2.8 2.8 5-5.6" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h1>ShiftPay Check</h1>
+      <div class="sub">Overtime &amp; paycheck auditor for shift workers</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= SHIFTS ================= -->
+    <section class="view active" id="view-shifts">
+      <div class="statgrid">
+        <div class="stat"><div class="n" id="st-hours">0</div><div class="l">hours this period</div></div>
+        <div class="stat"><div class="n" id="st-entries">0</div><div class="l">entries</div></div>
+        <div class="stat"><div class="n" id="st-gross">$0</div><div class="l">expected gross</div></div>
+      </div>
+      <p class="lede" id="period-label">Pay period</p>
+      <div id="shift-list"></div>
+      <button class="btn primary block" onclick="openEntry('shift')">+ Add shift</button>
+      <p class="note">Shifts are counted on the date they start. An overnight shift that ends the next morning stays on its start date — the same way most payroll systems count it. Check your employer's policy if yours differs.</p>
+    </section>
+
+    <!-- ================= CALLS ================= -->
+    <section class="view" id="view-calls">
+      <p class="lede">Callbacks and standby/on-call time for this pay period. Callback hours count as hours worked toward your overtime threshold; standby hours are paid at your standby rate and do not count toward overtime.</p>
+      <div id="call-list"></div>
+      <div class="row">
+        <button class="btn primary" onclick="openEntry('callback')">+ Callback</button>
+        <button class="btn" onclick="openEntry('standby')">+ Standby</button>
+      </div>
+    </section>
+
+    <!-- ================= AUDIT ================= -->
+    <section class="view" id="view-audit">
+      <div class="pager">
+        <button class="btn small" onclick="stepPeriod(-1)" aria-label="Previous period">&#8249; Prev</button>
+        <div class="lbl" id="audit-period">Period</div>
+        <button class="btn small" onclick="stepPeriod(1)" aria-label="Next period">Next &#8250;</button>
+      </div>
+      <div class="result" id="audit-result" style="margin-top:0"></div>
+
+      <h2>Compare with your pay stub</h2>
+      <p class="lede">Type in what your stub actually shows for this same period. ShiftPay Check flags any line that doesn't match your inputs — it never decides who is right. Your CBA and employer policy govern.</p>
+      <div class="card">
+        <label class="f">Gross pay on stub ($)</label>
+        <input type="number" id="stub-gross" inputmode="decimal" placeholder="e.g. 1960.00" oninput="saveStub()">
+        <div class="row">
+          <div><label class="f">Total hours on stub</label>
+          <input type="number" id="stub-hours" inputmode="decimal" placeholder="e.g. 84" oninput="saveStub()"></div>
+          <div><label class="f">Overtime hours on stub</label>
+          <input type="number" id="stub-ot" inputmode="decimal" placeholder="e.g. 28" oninput="saveStub()"></div>
+        </div>
+        <div id="stub-flags"></div>
+      </div>
+      <button class="btn block" onclick="exportReport()">Export audit report (.txt)</button>
+      <p class="note">The report is a plain-text, line-by-line breakdown of the expected pay above plus any stub differences — made to take to payroll or your union rep.</p>
+    </section>
+
+    <!-- ================= RULES ================= -->
+    <section class="view" id="view-rules">
+      <p class="lede">The overtime rules this app can apply, straight from the federal regulations. Your employer picks which system applies to you — this app just does the arithmetic on the rule and numbers you give it.</p>
+
+      <div class="card">
+        <h3>Standard rule — over 40 in a week</h3>
+        <p>Under FLSA §7(a), a nonexempt employee is owed overtime at not less than 1.5× the regular rate for hours worked over 40 in a workweek (29 U.S.C. §207(a)). A workweek is a fixed, regularly recurring 168-hour period — it does not have to start on Monday.</p>
+        <div class="math">OT hours <span class="dim">= max(0, hours in the workweek − 40)</span></div>
+      </div>
+
+      <div class="card">
+        <h3>8/80 rule — hospitals &amp; residential care</h3>
+        <p>FLSA §7(j) lets a hospital or residential care establishment use a fixed 14-day period instead of the workweek, if the employer and employee agreed to it before the work was performed (29 CFR 778.601). Overtime is owed for hours over 8 in any workday <em>and</em> over 80 in the 14-day period — but the same hour is never paid as overtime twice: you get whichever total is greater.</p>
+        <div class="math">daily OT <span class="dim">= Σ per day: max(0, day hours − 8)</span><br>period OT <span class="dim">= max(0, period hours − 80)</span><br>OT hours <span class="dim">= max(daily OT, period OT)</span></div>
+      </div>
+
+      <div class="card">
+        <h3>§7(k) — fire protection &amp; law enforcement</h3>
+        <p>FLSA §7(k) gives public agencies a partial overtime exemption for employees in fire protection and law enforcement activities, using a work period of 7 to 28 days that the employer must adopt. No daily threshold — overtime starts only past the period cap in 29 CFR 553.230 (for example, 212 hours in a 28-day period for fire protection, 171 for law enforcement).</p>
+        <div class="math">OT hours <span class="dim">= max(0, period hours − §7(k) cap)</span></div>
+        <div id="k-table"></div>
+      </div>
+
+      <div class="card">
+        <h3>How the overtime premium is figured</h3>
+        <p>Federal law pays the overtime premium on your <em>regular rate</em> — your total straight-time pay for the period (base pay plus shift differentials and other nondiscretionary pay) divided by the total hours worked (29 CFR 778.107–778.109). ShiftPay Check uses exactly that method and shows the regular rate it computed on the Audit screen.</p>
+        <div class="math">regular rate <span class="dim">= straight-time pay ÷ total hours</span><br>OT premium <span class="dim">= 0.5 × regular rate × OT hours</span></div>
+        <p class="note">Holiday premiums, callback minimums and standby rates are not set by federal law — they come from your CBA or employer policy, so you enter them yourself in Pay setup and on each entry.</p>
+      </div>
+
+      <div class="warn">ShiftPay Check is an estimating and record-keeping tool. It is not legal, tax, or payroll advice, and it does not determine whether any employer paid you correctly. Laws, CBAs and employer policies vary — if a difference matters, take the exported report to payroll, your union rep, or your state labor agency.</div>
+    </section>
+
+    <!-- ================= MORE ================= -->
+    <section class="view" id="view-more">
+      <h2>Pay setup</h2>
+      <p class="lede">Your rates and the overtime rule your employer uses. Every number here is yours — change them whenever your contract or schedule changes.</p>
+      <div class="card">
+        <label class="f">Base hourly rate ($)</label>
+        <input type="number" id="set-base" inputmode="decimal" oninput="saveSetup()">
+        <div class="row">
+          <div><label class="f">Night differential</label>
+          <input type="number" id="set-night-val" inputmode="decimal" oninput="saveSetup()"></div>
+          <div><label class="f">Type</label>
+          <select id="set-night-type" onchange="saveSetup()"><option value="flat">$/hr</option><option value="pct">% of base</option></select></div>
+        </div>
+        <div class="row">
+          <div><label class="f">Weekend differential</label>
+          <input type="number" id="set-wknd-val" inputmode="decimal" oninput="saveSetup()"></div>
+          <div><label class="f">Type</label>
+          <select id="set-wknd-type" onchange="saveSetup()"><option value="flat">$/hr</option><option value="pct">% of base</option></select></div>
+        </div>
+        <div class="row">
+          <div><label class="f">Holiday premium multiplier (×)</label>
+          <input type="number" id="set-holmult" inputmode="decimal" oninput="saveSetup()"></div>
+          <div><label class="f">Standby / on-call rate ($/hr)</label>
+          <input type="number" id="set-standby" inputmode="decimal" oninput="saveSetup()"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Overtime rule</h3>
+        <div class="chips" id="rule-chips">
+          <button class="chip" data-rule="weekly40" onclick="setRule('weekly40')">Weekly 40</button>
+          <button class="chip" data-rule="eight80" onclick="setRule('eight80')">8/80 (healthcare)</button>
+          <button class="chip" data-rule="sevenk" onclick="setRule('sevenk')">§7(k) fire / law</button>
+        </div>
+        <div id="rule-weekly">
+          <label class="f">Workweek starts on</label>
+          <select id="set-weekstart" onchange="saveSetup()">
+            <option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option>
+            <option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option>
+            <option value="6">Saturday</option>
+          </select>
+        </div>
+        <div id="rule-period">
+          <label class="f">Current period starts on (anchor date)</label>
+          <input type="date" id="set-anchor" onchange="saveSetup()">
+          <p class="note">Periods repeat from this date. For 8/80 this is day 1 of a fixed 14-day period. For §7(k), day 1 of your adopted work period.</p>
+        </div>
+        <div id="rule-sevenk">
+          <div class="row">
+            <div><label class="f">Work period length (days)</label>
+            <input type="number" id="set-kdays" inputmode="numeric" min="7" max="28" oninput="saveSetup()"></div>
+            <div><label class="f">Activity</label>
+            <select id="set-ktype" onchange="saveSetup()"><option value="fire">Fire protection</option><option value="law">Law enforcement</option></select></div>
+          </div>
+          <p class="note" id="k-cap-note"></p>
+        </div>
+      </div>
+
+      <h2>Display</h2>
+      <div class="card">
+        <div class="switch">
+          <div><div class="lbl">Reduce motion</div><div class="hint">Turns off screen transitions in this app. The system setting is always honored too.</div></div>
+          <button class="chip" id="motion-chip" onclick="toggleMotion()">Off</button>
+        </div>
+      </div>
+
+      <h2>Data</h2>
+      <div class="card">
+        <p style="margin-bottom:var(--sp-3)">Everything is stored only on this device. No account, no network, nothing leaves your phone.</p>
+        <button class="btn danger block" onclick="resetData()">Erase all entries &amp; settings</button>
+      </div>
+
+      <div class="disclaimer">
+        <strong>About ShiftPay Check</strong> — a paycheck auditor for shift workers in fire/EMS, healthcare, and other shift-based jobs. Log your shifts, differentials and callbacks; the app applies the federal overtime rule you select (standard weekly 40, the §7(j) 8/80 system, or the §7(k) work-period caps) and shows the pay your inputs produce, line by line, next to what your stub shows.<br><br>
+        Sources: FLSA §7(a) &amp; §7(j), 29 U.S.C. §207; overtime in hospitals and residential care establishments, 29 CFR 778.601 and U.S. DOL Fact Sheet #54; §7(k) maximum hours standards, 29 CFR 553.230; regular rate, 29 CFR 778.107–778.109. Verify the current text at ecfr.gov or dol.gov.<br><br>
+        This app is an estimating and record-keeping tool only. It is not legal, tax, or payroll advice and does not determine whether any employer paid correctly. Overtime eligibility, exemptions, and premium rules vary by employer, CBA, and state law. Differentials, holiday premiums, callback minimums and standby rates in this app are the values you enter from your own policy or contract.<br><br>
+        Paid app — full features, no in-app purchases, no ads, no tracking. Price: $0.99 one-time on App Store.
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button id="nav-shifts" class="on" onclick="go('shifts')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      Shifts</button>
+    <button id="nav-calls" onclick="go('calls')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2z"/></svg>
+      Calls</button>
+    <button id="nav-audit" onclick="go('audit')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+      Audit</button>
+    <button id="nav-rules" onclick="go('rules')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+      Rules</button>
+    <button id="nav-more" onclick="go('more')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      More</button>
+  </nav>
+</div>
+
+<!-- ================= ENTRY SHEET ================= -->
+<div class="sheet-wrap" id="sheet-wrap" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" id="sheet-body"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   ShiftPay Check — engine + UI.
+   The engine block below (between ENGINE markers) is pure and is mirrored
+   verbatim in test/engine-test.js for the hand-computed case suite.
+   ===================================================================== */
+// == ENGINE START ==
+var K_TABLE = { /* 29 CFR 553.230 maximum hours standards, rounded to nearest whole hour */
+  fire: {7:53,8:61,9:68,10:76,11:83,12:91,13:98,14:106,15:114,16:121,17:129,18:136,19:144,20:151,21:159,22:167,23:174,24:182,25:189,26:197,27:204,28:212},
+  law:  {7:43,8:49,9:55,10:61,11:67,12:73,13:79,14:86,15:92,16:98,17:104,18:110,19:116,20:122,21:128,22:134,23:141,24:147,25:153,26:159,27:165,28:171}
+};
+function parseDate(s){ var p=s.split("-"); return new Date(Date.UTC(+p[0], +p[1]-1, +p[2])); }
+function fmtDate(d){ return d.toISOString().slice(0,10); }
+function addDays(d, n){ var x=new Date(d.getTime()); x.setUTCDate(x.getUTCDate()+n); return x; }
+function toMin(t){ var p=(t||"0:0").split(":"); return (+p[0])*60 + (+p[1]||0); }
+function diffAmt(base, d){ if(!d) return 0; var v=parseFloat(d.value)||0; return d.type==="pct" ? base*v/100 : v; }
+function entryHours(e){
+  if(e.kind==="shift"){
+    var s=toMin(e.start), en=toMin(e.end); if(en<=s) en+=1440;
+    return Math.max(0, (en - s - (parseFloat(e.breakMin)||0))) / 60;
+  }
+  if(e.kind==="callback") return parseFloat(e.cbWorked)||0;
+  if(e.kind==="standby") return parseFloat(e.sbHours)||0;
+  return 0;
+}
+function entryValue(setup, e){ /* straight-time value of one worked hour of this entry */
+  return setup.baseRate
+    + (e.night   ? diffAmt(setup.baseRate, setup.nightDiff)   : 0)
+    + (e.weekend ? diffAmt(setup.baseRate, setup.weekendDiff) : 0);
+}
+function periodLength(setup){
+  return setup.otRule==="weekly40" ? 7 : setup.otRule==="eight80" ? 14 : setup.kDays;
+}
+function periodStartFor(setup, dateStr){
+  if(setup.otRule==="weekly40"){
+    var d=parseDate(dateStr), delta=(d.getUTCDay() - setup.weekStart + 7) % 7;
+    return fmtDate(addDays(d, -delta));
+  }
+  var a=parseDate(setup.anchorDate), d2=parseDate(dateStr), L=periodLength(setup);
+  var k=Math.floor(Math.floor((d2 - a)/86400000) / L);
+  return fmtDate(addDays(a, k*L));
+}
+function computeAudit(setup, entries, pStart){
+  var L=periodLength(setup), pEnd=fmtDate(addDays(parseDate(pStart), L));
+  var H=0, straight=0, holH=0, holVal=0, cbLine=0, sbPay=0, byDay={}, count=0;
+  for(var i=0;i<entries.length;i++){
+    var e=entries[i];
+    if(e.date < pStart || e.date >= pEnd) continue;
+    count++;
+    if(e.kind==="standby"){ sbPay += (parseFloat(e.sbHours)||0) * (parseFloat(setup.standbyRate)||0); continue; }
+    var h=entryHours(e), v=entryValue(setup, e);
+    H += h; straight += h*v; byDay[e.date]=(byDay[e.date]||0)+h;
+    if(e.holiday){ holH += h; holVal += h*v; }
+    if(e.kind==="callback"){
+      var guaranteed=Math.max(h, parseFloat(e.cbMin)||0), mult=parseFloat(e.cbMult)||1;
+      cbLine += guaranteed*v*mult - h*v; /* total callback pay minus the straight value already counted */
+    }
+  }
+  var ot=0, otDetail="";
+  if(setup.otRule==="weekly40"){
+    ot=Math.max(0, H-40);
+    otDetail="Weekly 40 (FLSA §7(a)): " + H.toFixed(1) + " h worked − 40 h threshold";
+  } else if(setup.otRule==="eight80"){
+    var dOT=0; for(var k in byDay) dOT += Math.max(0, byDay[k]-8);
+    var pOT=Math.max(0, H-80); ot=Math.max(dOT, pOT);
+    otDetail="8/80 (29 CFR 778.601): daily OT " + dOT.toFixed(1) + " h vs period OT " + pOT.toFixed(1) + " h → greater of the two, never both";
+  } else {
+    var T=K_TABLE[setup.kType][setup.kDays]; ot=Math.max(0, H-T);
+    otDetail="§7(k) " + (setup.kType==="fire" ? "fire protection" : "law enforcement") + " (29 CFR 553.230): " + H.toFixed(1) + " h worked − " + T + " h cap, " + setup.kDays + "-day period";
+  }
+  var regRate = H>0 ? straight/H : setup.baseRate;
+  var otPremium = 0.5 * regRate * ot;
+  var holPremium = (setup.holidayMult - 1) * holVal;
+  var gross = straight + otPremium + holPremium + cbLine + sbPay;
+  return { pStart:pStart, pEnd:pEnd, L:L, count:count, H:H, straight:straight,
+           regRate:regRate, otHours:ot, otDetail:otDetail, otPremium:otPremium,
+           holH:holH, holPremium:holPremium, cbLine:cbLine, sbPay:sbPay, gross:gross };
+}
+// == ENGINE END ==
+
+/* ---------------- State ---------------- */
+var LS_KEY = "shiftpaycheck.v1";
+var state = loadState();
+var curPeriod = null; /* 'YYYY-MM-DD' start of the period being viewed */
+var editingId = null;
+
+function defaultState(){
+  var today = fmtDate(new Date());
+  return {
+    setup: { baseRate: 20, nightDiff:{type:"flat", value:0}, weekendDiff:{type:"flat", value:0},
+             otRule:"weekly40", weekStart:0, anchorDate: today, kDays:28, kType:"fire",
+             holidayMult: 1.5, standbyRate: 0 },
+    entries: [], stubs: {}, reducedMotion: false
+  };
+}
+function loadState(){
+  try { var s = JSON.parse(localStorage.getItem(LS_KEY)); if(s && s.setup && s.entries) return s; } catch(e){}
+  return defaultState();
+}
+function saveState(){ try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){} }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function money(x){ return "$" + (Math.round(x*100)/100).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function f1(x){ return (Math.round(x*10)/10).toString(); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function prettyDate(s){
+  var d = parseDate(s);
+  return d.toLocaleDateString("en-US",{weekday:"short", month:"short", day:"numeric", timeZone:"UTC"});
+}
+function isWeekend(s){ var d=parseDate(s).getUTCDay(); return d===0 || d===6; }
+
+/* ---------------- Navigation ---------------- */
+function go(name){
+  var views = ["shifts","calls","audit","rules","more"];
+  for(var i=0;i<views.length;i++){
+    document.getElementById("view-"+views[i]).classList.toggle("active", views[i]===name);
+    document.getElementById("nav-"+views[i]).classList.toggle("on", views[i]===name);
+  }
+  if(name==="shifts") renderShifts();
+  if(name==="calls") renderCalls();
+  if(name==="audit") renderAudit();
+  if(name==="more") renderSetup();
+}
+
+/* ---------------- Period ---------------- */
+function ensurePeriod(){
+  var today = fmtDate(new Date());
+  if(!curPeriod) curPeriod = periodStartFor(state.setup, today);
+  return curPeriod;
+}
+function stepPeriod(dir){
+  var L = periodLength(state.setup);
+  curPeriod = fmtDate(addDays(parseDate(curPeriod), dir*L));
+  renderAudit(); renderShifts(); renderCalls();
+}
+function periodRangeLabel(a){
+  var end = addDays(parseDate(a.pStart), a.L - 1);
+  return prettyDate(a.pStart) + " – " + prettyDate(fmtDate(end));
+}
+
+/* ---------------- Rendering: Shifts & Calls ---------------- */
+function entryLine(e){
+  var h = entryHours(e), v = entryValue(state.setup, e);
+  if(e.kind==="shift"){
+    return { t: e.start + " – " + e.end + (e.end <= e.start ? " (+1d)" : ""),
+             d: f1(h) + " h paid" + (e.breakMin ? " · " + e.breakMin + " min unpaid break" : "")
+                + (e.night ? " · night" : "") + (e.weekend ? " · weekend" : "") + (e.holiday ? " · holiday" : ""),
+             amt: money(h*v) };
+  }
+  if(e.kind==="callback"){
+    var g = Math.max(h, parseFloat(e.cbMin)||0), mult = parseFloat(e.cbMult)||1;
+    return { t: "Callback · " + f1(h) + " h worked",
+             d: "guaranteed " + f1(g) + " h × " + mult + "×" + (e.night ? " · night" : "") + (e.weekend ? " · weekend" : "") + (e.holiday ? " · holiday" : ""),
+             amt: money(g*v*mult) };
+  }
+  return { t: "Standby · " + f1(h) + " h",
+           d: "at " + money(parseFloat(state.setup.standbyRate)||0) + "/hr · not counted toward overtime",
+           amt: money(h * (parseFloat(state.setup.standbyRate)||0)) };
+}
+function renderEntryList(el, kinds){
+  var p = ensurePeriod();
+  var L = periodLength(state.setup), pEnd = fmtDate(addDays(parseDate(p), L));
+  var list = state.entries.filter(function(e){ return kinds.indexOf(e.kind)>=0 && e.date>=p && e.date<pEnd; });
+  list.sort(function(a,b){ return a.date===b.date ? (a.start||"").localeCompare(b.start||"") : a.date.localeCompare(b.date); });
+  if(!list.length){
+    el.innerHTML = '<div class="empty">Nothing logged for this period yet.</div>';
+    return;
+  }
+  var html = "", lastDate = "";
+  list.forEach(function(e){
+    if(e.date !== lastDate){ html += '<div class="dayhead">' + prettyDate(e.date) + '</div>'; lastDate = e.date; }
+    var L2 = entryLine(e);
+    html += '<div class="item"><div class="grow"><div class="t">' + esc(L2.t) + '</div><div class="d">' + esc(L2.d) + '</div></div>'
+          + '<div class="amt">' + L2.amt + '</div>'
+          + '<button class="btn small" onclick="openEntry(\'' + e.kind + '\',\'' + e.id + '\')">Edit</button></div>';
+  });
+  el.innerHTML = html;
+}
+function renderShifts(){
+  var p = ensurePeriod();
+  var a = computeAudit(state.setup, state.entries, p);
+  document.getElementById("st-hours").textContent = f1(a.H);
+  document.getElementById("st-entries").textContent = a.count;
+  document.getElementById("st-gross").textContent = money(a.gross).replace(/\.00$/,"");
+  document.getElementById("period-label").textContent = "Pay period: " + periodRangeLabel(a) + " · rule: "
+    + (state.setup.otRule==="weekly40" ? "Weekly 40" : state.setup.otRule==="eight80" ? "8/80" : "§7(k) " + state.setup.kDays + "-day");
+  renderEntryList(document.getElementById("shift-list"), ["shift"]);
+}
+function renderCalls(){
+  renderEntryList(document.getElementById("call-list"), ["callback","standby"]);
+}
+
+/* ---------------- Entry sheet ---------------- */
+function openEntry(kind, id){
+  editingId = id || null;
+  var e = id ? state.entries.find(function(x){ return x.id===id; }) : null;
+  if(!e) e = { kind: kind, date: fmtDate(new Date()), start:"07:00", end:"19:00", breakMin:0,
+               night:false, weekend:false, holiday:false, cbWorked:"", cbMin:"", cbMult:1.5, sbHours:"" };
+  if(!id && kind==="shift") e.weekend = isWeekend(e.date);
+  var body = document.getElementById("sheet-body");
+  var title = (id ? "Edit " : "Add ") + (kind==="shift" ? "shift" : kind==="callback" ? "callback" : "standby");
+  var h = '<h3>' + title + '</h3>';
+  h += '<label class="f">Date</label><input type="date" id="f-date" value="' + esc(e.date) + '" onchange="onEntryDate()">';
+  if(kind==="shift"){
+    h += '<div class="row"><div><label class="f">Start</label><input type="time" id="f-start" value="' + esc(e.start) + '"></div>'
+       + '<div><label class="f">End</label><input type="time" id="f-end" value="' + esc(e.end) + '"></div></div>';
+    h += '<label class="f">Unpaid break (minutes)</label><input type="number" id="f-break" inputmode="numeric" value="' + (e.breakMin||0) + '">';
+    h += '<p class="note">End before start = overnight shift; it counts on the start date.</p>';
+  } else if(kind==="callback"){
+    h += '<div class="row"><div><label class="f">Hours actually worked</label><input type="number" id="f-cbworked" inputmode="decimal" value="' + esc(e.cbWorked) + '"></div>'
+       + '<div><label class="f">Guaranteed minimum hours</label><input type="number" id="f-cbmin" inputmode="decimal" value="' + esc(e.cbMin) + '"></div></div>';
+    h += '<label class="f">Callback pay multiplier (× your hourly value)</label><input type="number" id="f-cbmult" inputmode="decimal" value="' + (e.cbMult||1.5) + '">';
+    h += '<p class="note">From your CBA/policy — e.g. a 3-hour minimum at time-and-a-half is minimum 3, multiplier 1.5. Leave minimum blank if your policy has none.</p>';
+  } else {
+    h += '<label class="f">Standby hours</label><input type="number" id="f-sbhours" inputmode="decimal" value="' + esc(e.sbHours) + '">';
+    h += '<p class="note">Paid at your standby rate from Pay setup (' + money(parseFloat(state.setup.standbyRate)||0) + '/hr). Standby time is not hours worked and does not count toward overtime unless you are called in — log the call-in itself as a callback.</p>';
+  }
+  if(kind!=="standby"){
+    h += '<label class="f">Applies to this entry</label><div class="chips">'
+       + '<button class="chip' + (e.night ? " on" : "") + '" id="f-night" onclick="togChip(this)">Night differential</button>'
+       + '<button class="chip' + (e.weekend ? " on" : "") + '" id="f-weekend" onclick="togChip(this)">Weekend differential</button>'
+       + '<button class="chip' + (e.holiday ? " on" : "") + '" id="f-holiday" onclick="togChip(this)">Holiday</button></div>';
+  }
+  h += '<div class="row" style="margin-top:var(--sp-5)"><button class="btn primary" onclick="saveEntry(\'' + kind + '\')">Save</button>'
+     + '<button class="btn" onclick="closeSheet()">Cancel</button></div>';
+  if(id) h += '<button class="btn danger block" style="margin-top:var(--sp-3)" onclick="deleteEntry()">Delete entry</button>';
+  body.innerHTML = h;
+  document.getElementById("sheet-wrap").classList.add("open");
+}
+function togChip(el){ el.classList.toggle("on"); }
+function chipOn(id){ var el = document.getElementById(id); return el ? el.classList.contains("on") : false; }
+function onEntryDate(){
+  var d = document.getElementById("f-date").value;
+  var wk = document.getElementById("f-weekend");
+  if(wk && d) { if(isWeekend(d)) wk.classList.add("on"); else wk.classList.remove("on"); }
+}
+function closeSheet(){ document.getElementById("sheet-wrap").classList.remove("open"); editingId = null; }
+function saveEntry(kind){
+  var date = document.getElementById("f-date").value;
+  if(!date){ toast("Pick a date first"); return; }
+  var e = editingId ? state.entries.find(function(x){ return x.id===editingId; }) : { id: uid(), kind: kind };
+  e.date = date;
+  if(kind==="shift"){
+    e.start = document.getElementById("f-start").value || "07:00";
+    e.end = document.getElementById("f-end").value || "19:00";
+    e.breakMin = parseFloat(document.getElementById("f-break").value)||0;
+  } else if(kind==="callback"){
+    e.cbWorked = document.getElementById("f-cbworked").value;
+    e.cbMin = document.getElementById("f-cbmin").value;
+    e.cbMult = parseFloat(document.getElementById("f-cbmult").value)||1;
+    if(!(parseFloat(e.cbWorked) > 0)){ toast("Enter the hours worked"); return; }
+  } else {
+    e.sbHours = document.getElementById("f-sbhours").value;
+    if(!(parseFloat(e.sbHours) > 0)){ toast("Enter the standby hours"); return; }
+  }
+  if(kind!=="standby"){ e.night = chipOn("f-night"); e.weekend = chipOn("f-weekend"); e.holiday = chipOn("f-holiday"); }
+  if(!editingId) state.entries.push(e);
+  curPeriod = periodStartFor(state.setup, e.date);
+  saveState(); closeSheet(); renderShifts(); renderCalls(); renderAudit();
+  toast("Saved");
+}
+function deleteEntry(){
+  state.entries = state.entries.filter(function(x){ return x.id!==editingId; });
+  saveState(); closeSheet(); renderShifts(); renderCalls(); renderAudit();
+  toast("Deleted");
+}
+
+/* ---------------- Audit ---------------- */
+function renderAudit(){
+  var p = ensurePeriod();
+  var a = computeAudit(state.setup, state.entries, p);
+  document.getElementById("audit-period").textContent = periodRangeLabel(a);
+  var rows = ""
+    + '<tr><td>Straight-time value<br><span style="color:var(--on-variant)">' + f1(a.H) + ' h × (base + differentials), hour by hour</span></td><td>' + money(a.straight) + '</td></tr>'
+    + '<tr><td>Overtime premium<br><span style="color:var(--on-variant)">' + f1(a.otHours) + ' OT h × 0.5 × regular rate ' + money(a.regRate) + '/h</span></td><td>' + money(a.otPremium) + '</td></tr>';
+  if(a.holPremium) rows += '<tr><td>Holiday premium<br><span style="color:var(--on-variant)">' + f1(a.holH) + ' holiday h × (' + state.setup.holidayMult + '× − 1) × hourly value</span></td><td>' + money(a.holPremium) + '</td></tr>';
+  if(a.cbLine) rows += '<tr><td>Callback pay above straight value<br><span style="color:var(--on-variant)">guaranteed hours × multiplier, minus straight value already counted</span></td><td>' + money(a.cbLine) + '</td></tr>';
+  if(a.sbPay) rows += '<tr><td>Standby pay<br><span style="color:var(--on-variant)">standby hours × ' + money(parseFloat(state.setup.standbyRate)||0) + '/h</span></td><td>' + money(a.sbPay) + '</td></tr>';
+  rows += '<tr class="total"><td>Expected gross</td><td>' + money(a.gross) + '</td></tr>';
+  document.getElementById("audit-result").innerHTML =
+      '<div class="unit">Expected gross for this period</div><div class="big">' + money(a.gross) + '</div>'
+    + '<table class="breakdown">' + rows + '</table>'
+    + '<div class="math"><span class="dim">Rule:</span> ' + esc(a.otDetail) + '<br><span class="dim">Regular rate:</span> ' + money(a.straight) + ' ÷ ' + f1(a.H) + ' h = ' + money(a.regRate) + '/h</div>'
+    + (a.count===0 ? '<p class="note">No entries in this period yet — add shifts and callbacks first.</p>' : '');
+  /* stub fields for this period */
+  var st = state.stubs[p] || {};
+  document.getElementById("stub-gross").value = st.gross != null ? st.gross : "";
+  document.getElementById("stub-hours").value = st.hours != null ? st.hours : "";
+  document.getElementById("stub-ot").value = st.ot != null ? st.ot : "";
+  renderFlags(a, st);
+}
+function renderFlags(a, st){
+  var el = document.getElementById("stub-flags");
+  var out = "";
+  function flag(ok, txt){ return '<div class="' + (ok ? "flag-ok" : "flag-diff") + '">' + txt + '</div>'; }
+  if(st.gross != null && st.gross !== ""){
+    var d = a.gross - (parseFloat(st.gross)||0);
+    if(Math.abs(d) <= 0.50) out += flag(true, "<strong>Gross matches.</strong> Expected " + money(a.gross) + " vs stub " + money(parseFloat(st.gross)||0) + " — within rounding.");
+    else if(d > 0) out += flag(false, "<strong>Gross difference: " + money(d) + ".</strong> Your inputs produce " + money(a.gross) + "; the stub shows " + money(parseFloat(st.gross)||0) + ". Check the lines above against the stub, then take it to payroll if it still doesn't line up.");
+    else out += flag(false, "<strong>Gross difference: " + money(-d) + " the other way.</strong> The stub shows more than your inputs produce — a premium or entry may be missing from the app, or the stub includes something extra.");
+  }
+  if(st.ot != null && st.ot !== ""){
+    var dh = a.otHours - (parseFloat(st.ot)||0);
+    if(Math.abs(dh) <= 0.1) out += flag(true, "<strong>Overtime hours match.</strong> " + f1(a.otHours) + " h expected and on the stub.");
+    else out += flag(false, "<strong>Overtime hours differ by " + f1(Math.abs(dh)) + " h.</strong> Your inputs produce " + f1(a.otHours) + " OT hours under the rule selected; the stub shows " + f1(parseFloat(st.ot)||0) + " h. Confirm the app is set to the same overtime rule and period your employer uses.");
+  }
+  if(st.hours != null && st.hours !== ""){
+    var dh2 = a.H - (parseFloat(st.hours)||0);
+    if(Math.abs(dh2) <= 0.1) out += flag(true, "<strong>Total hours match.</strong> " + f1(a.H) + " h logged and on the stub.");
+    else out += flag(false, "<strong>Total hours differ by " + f1(Math.abs(dh2)) + " h.</strong> You logged " + f1(a.H) + " h; the stub shows " + f1(parseFloat(st.hours)||0) + " h. A missing or extra entry is the usual cause.");
+  }
+  el.innerHTML = out;
+}
+function saveStub(){
+  var p = ensurePeriod();
+  state.stubs[p] = { gross: document.getElementById("stub-gross").value,
+                     hours: document.getElementById("stub-hours").value,
+                     ot: document.getElementById("stub-ot").value };
+  saveState();
+  var a = computeAudit(state.setup, state.entries, p);
+  renderFlags(a, state.stubs[p]);
+}
+function exportReport(){
+  var p = ensurePeriod();
+  var a = computeAudit(state.setup, state.entries, p);
+  var st = state.stubs[p] || {};
+  var L = [];
+  L.push("ShiftPay Check — paycheck audit report");
+  L.push("Period: " + periodRangeLabel(a));
+  L.push("Rule: " + a.otDetail);
+  L.push("");
+  L.push("EXPECTED PAY (from your logged entries)");
+  L.push("  Total hours worked: " + f1(a.H));
+  L.push("  Straight-time value: " + money(a.straight));
+  L.push("  Regular rate: " + money(a.regRate) + "/h  (" + money(a.straight) + " / " + f1(a.H) + " h)");
+  L.push("  Overtime: " + f1(a.otHours) + " h, premium " + money(a.otPremium) + "  (0.5 x regular rate x OT hours)");
+  if(a.holPremium) L.push("  Holiday premium: " + money(a.holPremium) + "  (" + f1(a.holH) + " h)");
+  if(a.cbLine) L.push("  Callback pay above straight value: " + money(a.cbLine));
+  if(a.sbPay) L.push("  Standby pay: " + money(a.sbPay));
+  L.push("  EXPECTED GROSS: " + money(a.gross));
+  L.push("");
+  L.push("ENTRIES");
+  var list = state.entries.filter(function(e){ return e.date>=a.pStart && e.date<a.pEnd; });
+  list.sort(function(x,y){ return x.date.localeCompare(y.date); });
+  if(!list.length) L.push("  (none)");
+  list.forEach(function(e){ var li = entryLine(e); L.push("  " + e.date + "  " + li.t + " — " + li.d + " — " + li.amt); });
+  if(st.gross != null && st.gross !== ""){
+    L.push("");
+    L.push("STUB COMPARISON");
+    L.push("  Stub gross: " + money(parseFloat(st.gross)||0) + "  |  difference vs expected: " + money(a.gross - (parseFloat(st.gross)||0)));
+    if(st.ot != null && st.ot !== "") L.push("  Stub OT hours: " + f1(parseFloat(st.ot)||0) + "  |  expected: " + f1(a.otHours));
+    if(st.hours != null && st.hours !== "") L.push("  Stub total hours: " + f1(parseFloat(st.hours)||0) + "  |  logged: " + f1(a.H));
+  }
+  L.push("");
+  L.push("Estimate only — not legal or payroll advice. Differentials, holiday, callback and standby values are user-entered from the employer's policy/CBA. Rules: FLSA §7(a)/§7(j)/§7(k); 29 CFR 778.601, 553.230, 778.107-109.");
+  var text = L.join("\n");
+  if(window.AndroidBridge && AndroidBridge.saveTextFile){
+    AndroidBridge.saveTextFile("shiftpay-audit-" + a.pStart + ".txt", text);
+  } else {
+    var blob = new Blob([text], {type:"text/plain"});
+    var aEl = document.createElement("a");
+    aEl.href = URL.createObjectURL(blob); aEl.download = "shiftpay-audit-" + a.pStart + ".txt";
+    document.body.appendChild(aEl); aEl.click(); aEl.remove();
+  }
+}
+
+/* ---------------- Setup ---------------- */
+function renderSetup(){
+  var s = state.setup;
+  document.getElementById("set-base").value = s.baseRate;
+  document.getElementById("set-night-val").value = s.nightDiff.value;
+  document.getElementById("set-night-type").value = s.nightDiff.type;
+  document.getElementById("set-wknd-val").value = s.weekendDiff.value;
+  document.getElementById("set-wknd-type").value = s.weekendDiff.type;
+  document.getElementById("set-holmult").value = s.holidayMult;
+  document.getElementById("set-standby").value = s.standbyRate;
+  document.getElementById("set-weekstart").value = s.weekStart;
+  document.getElementById("set-anchor").value = s.anchorDate;
+  document.getElementById("set-kdays").value = s.kDays;
+  document.getElementById("set-ktype").value = s.kType;
+  syncRuleUI();
+  var mc = document.getElementById("motion-chip");
+  mc.textContent = state.reducedMotion ? "On" : "Off";
+  mc.classList.toggle("on", !!state.reducedMotion);
+}
+function syncRuleUI(){
+  var r = state.setup.otRule;
+  var chips = document.querySelectorAll("#rule-chips .chip");
+  chips.forEach(function(c){ c.classList.toggle("on", c.getAttribute("data-rule")===r); });
+  document.getElementById("rule-weekly").style.display = r==="weekly40" ? "block" : "none";
+  document.getElementById("rule-period").style.display = r==="weekly40" ? "none" : "block";
+  document.getElementById("rule-sevenk").style.display = r==="sevenk" ? "block" : "none";
+  if(r==="sevenk"){
+    var T = K_TABLE[state.setup.kType][state.setup.kDays] || "—";
+    document.getElementById("k-cap-note").textContent = "Overtime cap for a " + state.setup.kDays + "-day "
+      + (state.setup.kType==="fire" ? "fire protection" : "law enforcement") + " period: " + T + " hours (29 CFR 553.230).";
+  }
+}
+function setRule(r){ state.setup.otRule = r; saveState(); curPeriod = null; ensurePeriod(); syncRuleUI(); renderShifts(); renderCalls(); }
+function saveSetup(){
+  var s = state.setup;
+  s.baseRate = parseFloat(document.getElementById("set-base").value)||0;
+  s.nightDiff = { type: document.getElementById("set-night-type").value, value: parseFloat(document.getElementById("set-night-val").value)||0 };
+  s.weekendDiff = { type: document.getElementById("set-wknd-type").value, value: parseFloat(document.getElementById("set-wknd-val").value)||0 };
+  s.holidayMult = parseFloat(document.getElementById("set-holmult").value)||1;
+  s.standbyRate = parseFloat(document.getElementById("set-standby").value)||0;
+  s.weekStart = parseInt(document.getElementById("set-weekstart").value, 10)||0;
+  var anch = document.getElementById("set-anchor").value; if(anch) s.anchorDate = anch;
+  var kd = parseInt(document.getElementById("set-kdays").value, 10);
+  if(kd>=7 && kd<=28) s.kDays = kd;
+  s.kType = document.getElementById("set-ktype").value;
+  saveState(); curPeriod = null; ensurePeriod(); syncRuleUI();
+}
+function toggleMotion(){
+  state.reducedMotion = !state.reducedMotion;
+  saveState(); applyMotion(); renderSetup();
+}
+function applyMotion(){
+  document.documentElement.setAttribute("data-motion", state.reducedMotion ? "reduced" : "");
+}
+function resetData(){
+  if(!confirm("Erase all entries and settings on this device?")) return;
+  state = defaultState(); curPeriod = null;
+  saveState(); ensurePeriod(); renderShifts(); renderCalls(); renderAudit(); renderSetup();
+  toast("Erased");
+}
+
+/* ---------------- Misc ---------------- */
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+}
+function renderKTable(){
+  var rows = "";
+  [28,21,14,7].forEach(function(d){
+    rows += "<tr><td>" + d + " days</td><td>" + K_TABLE.fire[d] + " h</td><td>" + K_TABLE.law[d] + " h</td></tr>";
+  });
+  document.getElementById("k-table").innerHTML =
+    '<table class="ref" style="margin-top:var(--sp-3)"><tr><th>Work period</th><th>Fire</th><th>Law</th></tr>' + rows + "</table>"
+    + '<p class="note">Common period lengths shown. The full 7–28 day table is in 29 CFR 553.230 and built into the app for every length.</p>';
+}
+
+/* ---------------- Init ---------------- */
+applyMotion();
+ensurePeriod();
+renderKTable();
+renderShifts(); renderCalls(); renderAudit(); renderSetup();
+</script>
+</body>
+</html>
