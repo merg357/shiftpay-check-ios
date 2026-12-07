@@ -296,6 +296,20 @@ nav button:active { transform: scale(.96); transition: transform var(--dur-1) va
 html[data-motion="reduced"] .view { transition: none; }
 html[data-motion="reduced"] .sheet { animation: none; }
 html[data-motion="reduced"] .chip, html[data-motion="reduced"] button.btn, html[data-motion="reduced"] nav button, html[data-motion="reduced"] .toast { transition: none; }
+
+/* ---------- pro / promo (v1.1) ---------- */
+.backlink{background:none;border:none;color:var(--primary);font-size:15px;font-weight:600;
+  padding:10px 4px 10px 0;cursor:pointer;text-align:left}
+.promo-row{display:flex; gap:10px; margin-top:10px}
+.promo-row input{flex:1; min-width:0}
+.promo-status{font-size:13.5px; margin:8px 0 0; min-height:18px; color:var(--on-variant)}
+.promo-status.err{color:var(--danger)}
+.promo-status.ok{color:var(--primary)}
+.fvp{display:flex; gap:10px; margin:6px 0}
+.fvp .col{flex:1; min-width:0}
+.fvp h4{margin:0 0 6px; font-size:14px}
+.fvp ul{margin:0; padding-left:18px}
+.fvp li{margin:3px 0; font-size:13.5px}
 </style>
 </head>
 <body>
@@ -316,6 +330,7 @@ html[data-motion="reduced"] .chip, html[data-motion="reduced"] button.btn, html[
   <main>
     <!-- ================= SHIFTS ================= -->
     <section class="view active" id="view-shifts">
+      <div class="card" id="flip-banner" style="margin-bottom:12px"><strong>Now free.</strong> Logging, all three overtime rules, the full audit and the stub check are free. Pro unlocks the exportable audit report. <button class="btn small" id="flip-banner-btn" style="margin-left:8px">Free vs Pro</button></div>
       <div class="statgrid">
         <div class="stat"><div class="n" id="st-hours">0</div><div class="l">hours this period</div></div>
         <div class="stat"><div class="n" id="st-entries">0</div><div class="l">entries</div></div>
@@ -462,6 +477,16 @@ html[data-motion="reduced"] .chip, html[data-motion="reduced"] button.btn, html[
         </div>
       </div>
 
+
+      <div class="card" id="pro-more-card">
+        <h3>Pro</h3>
+        <p id="pro-more-line">Free version — the core of ShiftPay Check is free. Pro is a one-time $0.99 unlock.</p>
+        <button class="btn primary block" id="btn-gopro">See Pro &amp; unlock</button>
+        <button class="btn block" id="btn-restore-purchase" style="margin-top:8px">Restore purchases</button>
+        <p class="promo-status" id="billing-status"></p>
+        
+      </div>
+
       <h2>Data</h2>
       <div class="card">
         <p style="margin-bottom:var(--sp-3)">Everything is stored only on this device. No account, no network, nothing leaves your phone.</p>
@@ -472,8 +497,28 @@ html[data-motion="reduced"] .chip, html[data-motion="reduced"] button.btn, html[
         <strong>About ShiftPay Check</strong> — a paycheck auditor for shift workers in fire/EMS, healthcare, and other shift-based jobs. Log your shifts, differentials and callbacks; the app applies the federal overtime rule you select (standard weekly 40, the §7(j) 8/80 system, or the §7(k) work-period caps) and shows the pay your inputs produce, line by line, next to what your stub shows.<br><br>
         Sources: FLSA §7(a) &amp; §7(j), 29 U.S.C. §207; overtime in hospitals and residential care establishments, 29 CFR 778.601 and U.S. DOL Fact Sheet #54; §7(k) maximum hours standards, 29 CFR 553.230; regular rate, 29 CFR 778.107–778.109. Verify the current text at ecfr.gov or dol.gov.<br><br>
         This app is an estimating and record-keeping tool only. It is not legal, tax, or payroll advice and does not determine whether any employer paid correctly. Overtime eligibility, exemptions, and premium rules vary by employer, CBA, and state law. Differentials, holiday premiums, callback minimums and standby rates in this app are the values you enter from your own policy or contract.<br><br>
-        Paid app — full features, no in-app purchases, no ads, no tracking. Price: $0.99 one-time on App Store.
+        Free to download — logging, all three overtime rules, the full audit and the stub check are free. Pro (optional, $0.99 one-time on App Store) unlocks exporting the audit report. No subscriptions, no ads, no tracking. If you bought the earlier paid version, Pro is already yours on this device.
       </div>
+    </section>
+
+    <!-- ================= PRO (v1.1) ================= -->
+    <section class="view" id="view-pro">
+      <button class="backlink" id="btn-pro-back">&#8249; More</button>
+      <h2>ShiftPay Check Pro</h2>
+      <div class="card">
+        <h3 id="pro-state-title">Free version</h3>
+        <p id="pro-state-sub">The full paycheck audit is free. Pro adds the exportable audit report.</p>
+        <h3 style="margin-top:14px">Free vs Pro — honestly</h3>
+        <div class="fvp">
+          <div class="col"><h4>Free, forever</h4><ul><li>Shift, callback &amp; standby logging — unlimited</li><li>All three overtime rules (Weekly 40, 8/80, §7(k))</li><li>Full per-period audit with every dollar broken down</li><li>Pay-stub comparison with flagged differences</li><li>The federal rules reference</li></ul></div>
+          <div class="col"><h4>Pro adds</h4><ul><li>Export the audit report (.txt) — the line-by-line breakdown made to take to payroll or your union rep</li></ul></div>
+        </div>
+        <button class="btn primary block" id="btn-buy">Unlock Pro — $0.99 one time</button>
+        <button class="btn block" id="btn-buy-restore" style="margin-top:8px">Restore purchases</button>
+        <p class="promo-status" id="pro-billing-status"></p>
+      </div>
+      
+      <p class="note">Bought the earlier paid version of ShiftPay Check? Pro turns on automatically on that device — no charge, ever. One-time purchase: no subscriptions, no ads, nothing else to buy.</p>
     </section>
   </main>
 
@@ -614,17 +659,35 @@ function prettyDate(s){
 function isWeekend(s){ var d=parseDate(s).getUTCDay(); return d===0 || d===6; }
 
 /* ---------------- Navigation ---------------- */
+var curView = "shifts";
+var __hist = [];
 function go(name){
+  if(name !== curView){
+    if(name === "pro") __hist.push(curView);
+    curView = name;
+  }
   var views = ["shifts","calls","audit","rules","more"];
   for(var i=0;i<views.length;i++){
     document.getElementById("view-"+views[i]).classList.toggle("active", views[i]===name);
-    document.getElementById("nav-"+views[i]).classList.toggle("on", views[i]===name);
+    document.getElementById("nav-"+views[i]).classList.toggle("on", views[i]===name || (name==="pro" && views[i]==="more"));
   }
+  document.getElementById("view-pro").classList.toggle("active", name==="pro");
   if(name==="shifts") renderShifts();
   if(name==="calls") renderCalls();
   if(name==="audit") renderAudit();
   if(name==="more") renderSetup();
+  if(name==="pro") renderProState();
+  __syncSub();
 }
+function __syncSub(){
+  try{ if(window.AndroidBridge && AndroidBridge.setSubScreen)
+    AndroidBridge.setSubScreen(curView==="pro" || document.getElementById("sheet-wrap").classList.contains("open")); }catch(e){}
+}
+window.PRBack = function(){
+  if(document.getElementById("sheet-wrap").classList.contains("open")){ closeSheet(); return; }
+  if(curView === "pro"){ var p = __hist.pop() || "more"; go(p); }
+};
+function openPro(){ go("pro"); }
 
 /* ---------------- Period ---------------- */
 function ensurePeriod(){
@@ -729,7 +792,7 @@ function openEntry(kind, id){
      + '<button class="btn" onclick="closeSheet()">Cancel</button></div>';
   if(id) h += '<button class="btn danger block" style="margin-top:var(--sp-3)" onclick="deleteEntry()">Delete entry</button>';
   body.innerHTML = h;
-  document.getElementById("sheet-wrap").classList.add("open");
+  document.getElementById("sheet-wrap").classList.add("open"); __syncSub();
 }
 function togChip(el){ el.classList.toggle("on"); }
 function chipOn(id){ var el = document.getElementById(id); return el ? el.classList.contains("on") : false; }
@@ -738,7 +801,7 @@ function onEntryDate(){
   var wk = document.getElementById("f-weekend");
   if(wk && d) { if(isWeekend(d)) wk.classList.add("on"); else wk.classList.remove("on"); }
 }
-function closeSheet(){ document.getElementById("sheet-wrap").classList.remove("open"); editingId = null; }
+function closeSheet(){ document.getElementById("sheet-wrap").classList.remove("open"); editingId = null; __syncSub(); }
 function saveEntry(kind){
   var date = document.getElementById("f-date").value;
   if(!date){ toast("Pick a date first"); return; }
@@ -825,6 +888,7 @@ function saveStub(){
   renderFlags(a, state.stubs[p]);
 }
 function exportReport(){
+  if(!requirePro('Export')) return;
   var p = ensurePeriod();
   var a = computeAudit(state.setup, state.entries, p);
   var st = state.stubs[p] || {};
@@ -946,6 +1010,160 @@ function renderKTable(){
     '<table class="ref" style="margin-top:var(--sp-3)"><tr><th>Work period</th><th>Fire</th><th>Law</th></tr>' + rows + "</table>"
     + '<p class="note">Common period lengths shown. The full 7–28 day table is in 29 CFR 553.230 and built into the app for every length.</p>';
 }
+
+
+/* ================= PRO / BILLING / PROMO / GRANDFATHER (v1.1 flip, fleet pattern) =================
+   Entitlement = Play purchase (shiftpay_pro) OR promo grant (shiftpay_promo) OR
+   grandfather grant (shiftpay_grandfather). The three are independent: a
+   purchase-restore never touches the promo or grandfather flags.
+   Grandfathering: on first run of this build, if the install's
+   firstInstallTime (native bridge) predates the flip release date
+   (2026-12-05T00:00:00Z), Pro is granted permanently on this device.
+   Only salted SHA-256 hashes of the promo codes ship; plaintext lives in
+   BUILD-RECORD only. hash = sha256hex(PROMO_SALT + '|' + CODE). */
+var LSPRO = 'shiftpay_pro', LSPROMO = 'shiftpay_promo', LSPGUARD = 'shiftpay_promo_guard', LSGF = 'shiftpay_grandfather';
+var PROMO_SALT = 'shiftpay·promo·v1';
+var PROMO_HASHES = ['157092117542a104def85a32fb0e1d36ad08a5d04897dcc53a6fe5be21fbdecc', 'ad4321c9354784403ec5d1f2473c9a44e15bd92688bcd5b2b54d9c6ad2e13970'];
+var FLIP_CUTOFF_MS = 1796428800000; /* 2026-12-05T00:00:00Z */
+function sha256hex(ascii){
+  function rr(v, a){ return (v >>> a) | (v << (32 - a)); }
+  const K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const str = unescape(encodeURIComponent(ascii));
+  const len = str.length;
+  const bytes = [];
+  for(let i = 0; i < len; i++) bytes.push(str.charCodeAt(i) & 0xff);
+  const bitLen = len * 8;
+  bytes.push(0x80);
+  while(bytes.length % 64 !== 56) bytes.push(0);
+  bytes.push(0, 0, 0, 0);
+  bytes.push((bitLen >>> 24) & 0xff, (bitLen >>> 16) & 0xff, (bitLen >>> 8) & 0xff, bitLen & 0xff);
+  const w = new Array(64);
+  for(let block = 0; block < bytes.length; block += 64){
+    for(let t = 0; t < 16; t++)
+      w[t] = (bytes[block + t*4] << 24) | (bytes[block + t*4 + 1] << 16) | (bytes[block + t*4 + 2] << 8) | bytes[block + t*4 + 3];
+    for(let t = 16; t < 64; t++){
+      const s0 = rr(w[t-15], 7) ^ rr(w[t-15], 18) ^ (w[t-15] >>> 3);
+      const s1 = rr(w[t-2], 17) ^ rr(w[t-2], 19) ^ (w[t-2] >>> 10);
+      w[t] = (w[t-16] + s0 + w[t-7] + s1) | 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for(let t = 0; t < 64; t++){
+      const S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[t] + w[t]) | 0;
+      const S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
+      const mj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + mj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H = [(H[0]+a)|0, (H[1]+b)|0, (H[2]+c)|0, (H[3]+d)|0, (H[4]+e)|0, (H[5]+f)|0, (H[6]+g)|0, (H[7]+h)|0];
+  }
+  return H.map(x => ('0000000' + (x >>> 0).toString(16)).slice(-8)).join('');
+}
+var isPro = false, promoPro = false, gfPro = false;
+function $p(id){ return document.getElementById(id); }
+function purchaseOwned(){ try{ return localStorage.getItem(LSPRO) === '1'; }catch(e){ return false; } }
+function checkGrandfather(){
+  try{ if(localStorage.getItem(LSGF) === '1') return true; }catch(e){}
+  try{
+    if(window.AndroidBridge && AndroidBridge.getFirstInstallTime){
+      var t = Number(AndroidBridge.getFirstInstallTime());
+      if(t > 0 && t < FLIP_CUTOFF_MS){ try{ localStorage.setItem(LSGF, '1'); }catch(e){} return true; }
+    }
+  }catch(e){}
+  return false;
+}
+function refreshPro(){
+  promoPro = false;
+  try{ promoPro = localStorage.getItem(LSPROMO) === '1'; }catch(e){}
+  gfPro = checkGrandfather();
+  isPro = purchaseOwned() || promoPro || gfPro;
+}
+function renderProState(){
+  var t = $p('pro-state-title'), s = $p('pro-state-sub'); if(!t) return;
+  if(isPro && gfPro && !purchaseOwned() && !promoPro){
+    t.textContent = 'Pro — grandfathered';
+    s.textContent = 'You had the paid version of ShiftPay Check — Pro is yours permanently on this device, no charge. Thank you.';
+  } else if(isPro && promoPro && !purchaseOwned()){
+    t.textContent = 'Pro — promo code';
+    s.textContent = 'Turned on by a promo code on this device — the exportable audit report (.txt). Thank you.';
+  } else {
+    t.textContent = isPro ? 'Pro is on' : 'Free version';
+    s.textContent = isPro ? 'The exportable audit report (.txt). Thank you.' : 'The full paycheck audit is free. Pro adds the exportable audit report (.txt).';
+  }
+  var ml = $p('pro-more-line');
+  if(ml) ml.textContent = isPro ? (gfPro && !purchaseOwned() && !promoPro ? 'Pro — grandfathered (you had the paid version). Thank you.' : promoPro && !purchaseOwned() ? 'Pro — promo code. Thank you.' : 'Pro is on. Thank you.') : 'Free version — the core of ShiftPay Check is free. Pro is a one-time $0.99 unlock.';
+  $p('btn-gopro').style.display = isPro ? 'none' : 'block';
+  $p('btn-buy').style.display = isPro ? 'none' : 'block';
+  $p('promo-more-wrap').style.display = isPro ? 'none' : 'block';
+  $p('promo-pro-card').style.display = isPro ? 'none' : 'block';
+  var fb = $p('flip-banner'); if(fb) fb.style.display = isPro ? 'none' : 'block';
+}
+
+$p('btn-gopro').addEventListener('click', function(){ openPro(); });
+$p('btn-buy').addEventListener('click', function(){ buyPro(); });
+$p('btn-restore-purchase').addEventListener('click', function(){ restorePurchase(); });
+$p('btn-buy-restore').addEventListener('click', function(){ restorePurchase(); });
+var _fbb = $p('flip-banner-btn'); if(_fbb) _fbb.addEventListener('click', function(){ openPro(); });
+function billingLine(txt){
+  $p('billing-status').textContent = txt; $p('pro-billing-status').textContent = txt;
+}
+var billingSeq = 0;
+function buyPro(){
+  if(isPro){ toast('Pro is already on'); return; }
+  if(window.BillingBridge && BillingBridge.buy){
+    billingLine('Opening App Store checkout\u2026');
+    var seq = billingSeq;
+    setTimeout(function(){ if(billingSeq===seq && !isPro)
+      billingLine('App Store didn\'t respond — nothing was charged. Check your connection, or use Restore if you already bought Pro.'); }, 7000);
+    BillingBridge.buy();
+  } else {
+    billingLine('App Store billing isn\'t available in this preview — nothing was charged.');
+    toast('Billing unavailable here — nothing charged');
+  }
+}
+function restorePurchase(){
+  if(window.BillingBridge && BillingBridge.restore){
+    billingLine('Checking App Store for a past purchase\u2026');
+    var seq = billingSeq;
+    setTimeout(function(){ if(billingSeq===seq && !isPro)
+      billingLine('App Store didn\'t respond — nothing was changed.'); }, 8000);
+    BillingBridge.restore();
+  } else billingLine('App Store billing isn\'t available in this preview.');
+}
+window.__onBilling = function(b){
+  try{
+    if(!b) return;
+    if(typeof b === 'string'){ try{ b = JSON.parse(b); }catch(e){ return; } }
+    billingSeq++;
+    if(b.owned){ try{ localStorage.setItem(LSPRO,'1'); }catch(e){} refreshPro();
+      billingLine('Pro is active on this device.'); }
+    else if(b.status === 'ready'){ billingLine('App Store is ready' + (b.price ? ' — Pro is ' + b.price + ', one time.' : '.')); }
+    else if(b.status === 'unavailable'){ billingLine('App Store billing is unavailable on this device right now.'); }
+    else if(b.status === 'connecting'){ billingLine('Connecting to App Store\u2026'); }
+    if(b.debug && b.status !== 'ready' && !b.owned) billingLine('App Store billing: ' + b.status + ' (' + b.debug + ')');
+    renderProState();
+  }catch(e){}
+};
+window.__onNativeResume = function(){ refreshPro(); renderProState(); };
+function requirePro(what){
+  if(isPro) return true;
+  openPro(); toast(what + ' is Pro — the rest of ShiftPay Check stays free'); return false;
+}
+refreshPro();
+renderProState();
+if(window.BillingBridge && BillingBridge.refresh){ try{ BillingBridge.refresh(); }catch(e){} }
+
+$p('btn-pro-back').addEventListener('click', function(){ window.PRBack(); });
 
 /* ---------------- Init ---------------- */
 applyMotion();
