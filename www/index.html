@@ -1104,8 +1104,8 @@ function renderProState(){
   if(ml) ml.textContent = isPro ? (gfPro && !purchaseOwned() && !promoPro ? 'Pro — grandfathered (you had the paid version). Thank you.' : promoPro && !purchaseOwned() ? 'Pro — promo code. Thank you.' : 'Pro is on. Thank you.') : 'Free version — the core of ShiftPay Check is free. Pro is a one-time $0.99 unlock.';
   $p('btn-gopro').style.display = isPro ? 'none' : 'block';
   $p('btn-buy').style.display = isPro ? 'none' : 'block';
-  $p('promo-more-wrap').style.display = isPro ? 'none' : 'block';
-  $p('promo-pro-card').style.display = isPro ? 'none' : 'block';
+  var mw = $p('promo-more-wrap'); if(mw) mw.style.display = isPro ? 'none' : 'block';
+  var pc = $p('promo-pro-card'); if(pc) pc.style.display = isPro ? 'none' : 'block';
   var fb = $p('flip-banner'); if(fb) fb.style.display = isPro ? 'none' : 'block';
 }
 
