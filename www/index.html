@@ -330,7 +330,7 @@ html[data-motion="reduced"] .chip, html[data-motion="reduced"] button.btn, html[
   <main>
     <!-- ================= SHIFTS ================= -->
     <section class="view active" id="view-shifts">
-      <div class="card" id="flip-banner" style="margin-bottom:12px"><strong>Now free.</strong> Logging, all three overtime rules, the full audit and the stub check are free. Pro unlocks the exportable audit report. <button class="btn small" id="flip-banner-btn" style="margin-left:8px">Free vs Pro</button></div>
+      <div class="card" id="flip-banner" style="margin-bottom:12px"><strong>Full edition.</strong> Everything is included — logging, all three overtime rules, the full audit and the stub check, plus the exportable audit report. <button class="btn small" id="flip-banner-btn" style="margin-left:8px">What's included</button></div>
       <div class="statgrid">
         <div class="stat"><div class="n" id="st-hours">0</div><div class="l">hours this period</div></div>
         <div class="stat"><div class="n" id="st-entries">0</div><div class="l">entries</div></div>
@@ -480,10 +480,7 @@ html[data-motion="reduced"] .chip, html[data-motion="reduced"] button.btn, html[
 
       <div class="card" id="pro-more-card">
         <h3>Pro</h3>
-        <p id="pro-more-line">Free version — the core of ShiftPay Check is free. Pro is a one-time $0.99 unlock.</p>
-        <button class="btn primary block" id="btn-gopro">See Pro &amp; unlock</button>
-        <button class="btn block" id="btn-restore-purchase" style="margin-top:8px">Restore purchases</button>
-        <p class="promo-status" id="billing-status"></p>
+        <p id="pro-more-line">Everything is included — the exportable audit report is on. Thank you.</p>
         
       </div>
 
@@ -497,7 +494,7 @@ html[data-motion="reduced"] .chip, html[data-motion="reduced"] button.btn, html[
         <strong>About ShiftPay Check</strong> — a paycheck auditor for shift workers in fire/EMS, healthcare, and other shift-based jobs. Log your shifts, differentials and callbacks; the app applies the federal overtime rule you select (standard weekly 40, the §7(j) 8/80 system, or the §7(k) work-period caps) and shows the pay your inputs produce, line by line, next to what your stub shows.<br><br>
         Sources: FLSA §7(a) &amp; §7(j), 29 U.S.C. §207; overtime in hospitals and residential care establishments, 29 CFR 778.601 and U.S. DOL Fact Sheet #54; §7(k) maximum hours standards, 29 CFR 553.230; regular rate, 29 CFR 778.107–778.109. Verify the current text at ecfr.gov or dol.gov.<br><br>
         This app is an estimating and record-keeping tool only. It is not legal, tax, or payroll advice and does not determine whether any employer paid correctly. Overtime eligibility, exemptions, and premium rules vary by employer, CBA, and state law. Differentials, holiday premiums, callback minimums and standby rates in this app are the values you enter from your own policy or contract.<br><br>
-        Free to download — logging, all three overtime rules, the full audit and the stub check are free. Pro (optional, $0.99 one-time on App Store) unlocks exporting the audit report. No subscriptions, no ads, no tracking. If you bought the earlier paid version, Pro is already yours on this device.
+        Everything is included — logging, all three overtime rules, the full audit and the stub check, and exporting the audit report. No subscriptions, no ads, no tracking, no in-app purchases.
       </div>
     </section>
 
@@ -506,19 +503,16 @@ html[data-motion="reduced"] .chip, html[data-motion="reduced"] button.btn, html[
       <button class="backlink" id="btn-pro-back">&#8249; More</button>
       <h2>ShiftPay Check Pro</h2>
       <div class="card">
-        <h3 id="pro-state-title">Free version</h3>
-        <p id="pro-state-sub">The full paycheck audit is free. Pro adds the exportable audit report.</p>
-        <h3 style="margin-top:14px">Free vs Pro — honestly</h3>
+        <h3 id="pro-state-title">Everything is included</h3>
+        <p id="pro-state-sub">The exportable audit report (.txt) is included.</p>
+        <h3 style="margin-top:14px">What's included</h3>
         <div class="fvp">
-          <div class="col"><h4>Free, forever</h4><ul><li>Shift, callback &amp; standby logging — unlimited</li><li>All three overtime rules (Weekly 40, 8/80, §7(k))</li><li>Full per-period audit with every dollar broken down</li><li>Pay-stub comparison with flagged differences</li><li>The federal rules reference</li></ul></div>
-          <div class="col"><h4>Pro adds</h4><ul><li>Export the audit report (.txt) — the line-by-line breakdown made to take to payroll or your union rep</li></ul></div>
+          <div class="col"><h4>Included</h4><ul><li>Shift, callback &amp; standby logging — unlimited</li><li>All three overtime rules (Weekly 40, 8/80, §7(k))</li><li>Full per-period audit with every dollar broken down</li><li>Pay-stub comparison with flagged differences</li><li>The federal rules reference</li></ul></div>
+          <div class="col"><h4>Also included</h4><ul><li>Export the audit report (.txt) — the line-by-line breakdown made to take to payroll or your union rep</li></ul></div>
         </div>
-        <button class="btn primary block" id="btn-buy">Unlock Pro — $0.99 one time</button>
-        <button class="btn block" id="btn-buy-restore" style="margin-top:8px">Restore purchases</button>
-        <p class="promo-status" id="pro-billing-status"></p>
       </div>
       
-      <p class="note">Bought the earlier paid version of ShiftPay Check? Pro turns on automatically on that device — no charge, ever. One-time purchase: no subscriptions, no ads, nothing else to buy.</p>
+      <p class="note">This is the full edition: no subscriptions, no ads, no in-app purchases — nothing else to buy.</p>
     </section>
   </main>
 
@@ -1084,76 +1078,22 @@ function checkGrandfather(){
 }
 function refreshPro(){
   promoPro = false;
-  try{ promoPro = localStorage.getItem(LSPROMO) === '1'; }catch(e){}
-  gfPro = checkGrandfather();
-  isPro = purchaseOwned() || promoPro || gfPro;
+  isPro = true;
 }
 function renderProState(){
+  refreshPro();
   var t = $p('pro-state-title'), s = $p('pro-state-sub'); if(!t) return;
-  if(isPro && gfPro && !purchaseOwned() && !promoPro){
-    t.textContent = 'Pro — grandfathered';
-    s.textContent = 'You had the paid version of ShiftPay Check — Pro is yours permanently on this device, no charge. Thank you.';
-  } else if(isPro && promoPro && !purchaseOwned()){
-    t.textContent = 'Pro — promo code';
-    s.textContent = 'Turned on by a promo code on this device — the exportable audit report (.txt). Thank you.';
-  } else {
-    t.textContent = isPro ? 'Pro is on' : 'Free version';
-    s.textContent = isPro ? 'The exportable audit report (.txt). Thank you.' : 'The full paycheck audit is free. Pro adds the exportable audit report (.txt).';
-  }
+  t.textContent = 'Everything is included';
+  s.textContent = 'The exportable audit report (.txt) is included. Thank you.';
   var ml = $p('pro-more-line');
-  if(ml) ml.textContent = isPro ? (gfPro && !purchaseOwned() && !promoPro ? 'Pro — grandfathered (you had the paid version). Thank you.' : promoPro && !purchaseOwned() ? 'Pro — promo code. Thank you.' : 'Pro is on. Thank you.') : 'Free version — the core of ShiftPay Check is free. Pro is a one-time $0.99 unlock.';
-  $p('btn-gopro').style.display = isPro ? 'none' : 'block';
-  $p('btn-buy').style.display = isPro ? 'none' : 'block';
-  var mw = $p('promo-more-wrap'); if(mw) mw.style.display = isPro ? 'none' : 'block';
-  var pc = $p('promo-pro-card'); if(pc) pc.style.display = isPro ? 'none' : 'block';
-  var fb = $p('flip-banner'); if(fb) fb.style.display = isPro ? 'none' : 'block';
+  if(ml) ml.textContent = 'Everything is included — the exportable audit report is on. Thank you.';
+  var mw = $p('promo-more-wrap'); if(mw) mw.style.display = 'none';
+  var pc = $p('promo-pro-card'); if(pc) pc.style.display = 'none';
+  var fb = $p('flip-banner'); if(fb) fb.style.display = 'none';
 }
 
-$p('btn-gopro').addEventListener('click', function(){ openPro(); });
-$p('btn-buy').addEventListener('click', function(){ buyPro(); });
-$p('btn-restore-purchase').addEventListener('click', function(){ restorePurchase(); });
-$p('btn-buy-restore').addEventListener('click', function(){ restorePurchase(); });
 var _fbb = $p('flip-banner-btn'); if(_fbb) _fbb.addEventListener('click', function(){ openPro(); });
-function billingLine(txt){
-  $p('billing-status').textContent = txt; $p('pro-billing-status').textContent = txt;
-}
-var billingSeq = 0;
-function buyPro(){
-  if(isPro){ toast('Pro is already on'); return; }
-  if(window.BillingBridge && BillingBridge.buy){
-    billingLine('Opening App Store checkout\u2026');
-    var seq = billingSeq;
-    setTimeout(function(){ if(billingSeq===seq && !isPro)
-      billingLine('App Store didn\'t respond — nothing was charged. Check your connection, or use Restore if you already bought Pro.'); }, 7000);
-    BillingBridge.buy();
-  } else {
-    billingLine('App Store billing isn\'t available in this preview — nothing was charged.');
-    toast('Billing unavailable here — nothing charged');
-  }
-}
-function restorePurchase(){
-  if(window.BillingBridge && BillingBridge.restore){
-    billingLine('Checking App Store for a past purchase\u2026');
-    var seq = billingSeq;
-    setTimeout(function(){ if(billingSeq===seq && !isPro)
-      billingLine('App Store didn\'t respond — nothing was changed.'); }, 8000);
-    BillingBridge.restore();
-  } else billingLine('App Store billing isn\'t available in this preview.');
-}
-window.__onBilling = function(b){
-  try{
-    if(!b) return;
-    if(typeof b === 'string'){ try{ b = JSON.parse(b); }catch(e){ return; } }
-    billingSeq++;
-    if(b.owned){ try{ localStorage.setItem(LSPRO,'1'); }catch(e){} refreshPro();
-      billingLine('Pro is active on this device.'); }
-    else if(b.status === 'ready'){ billingLine('App Store is ready' + (b.price ? ' — Pro is ' + b.price + ', one time.' : '.')); }
-    else if(b.status === 'unavailable'){ billingLine('App Store billing is unavailable on this device right now.'); }
-    else if(b.status === 'connecting'){ billingLine('Connecting to App Store\u2026'); }
-    if(b.debug && b.status !== 'ready' && !b.owned) billingLine('App Store billing: ' + b.status + ' (' + b.debug + ')');
-    renderProState();
-  }catch(e){}
-};
+window.__onBilling = function(){};
 window.__onNativeResume = function(){ refreshPro(); renderProState(); };
 function requirePro(what){
   if(isPro) return true;
